@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -23,9 +24,9 @@ public class RoomGeneration : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        minRooms = 7;
+        minRooms = 9;
         maxRooms = 15;
-        roomSize = 4;
+        roomSize = 5;
         spawnedRooms = new();
         SetUpRooms();
     }
@@ -62,10 +63,10 @@ public class RoomGeneration : MonoBehaviour
 
             bool created = false;
 
-            if (x > 1) created |= VisitRoom(index - 1);
-            if (x < 9) created |= VisitRoom(index + 1);
-            if (index > 20) created |= VisitRoom(index - 10);
-            if (index < 70) created |= VisitRoom(index + 10);
+            if (x > 1 && Random.value > 0.2f) created |= VisitRoom(index - 1);
+            if (x < 9 && Random.value > 0.2f) created |= VisitRoom(index + 1);
+            if (index > 20 && Random.value < 0.2f) created |= VisitRoom(index - 10);
+            if (index < 70 && Random.value < 0.2f) created |= VisitRoom(index + 10);
 
             if (!created)
             {
@@ -95,7 +96,11 @@ public class RoomGeneration : MonoBehaviour
             }
         }
 
-        itemRoomIndex = RandomEndRoom();
+        do
+        {
+            itemRoomIndex = RandomEndRoom();
+        } while (itemRoomIndex == finalRoomIndex);
+   
         SpawnRoom(itemRoomIndex, baseItemRoom);
         DestroyRoomByDuplicateIndex(itemRoomIndex);
 
@@ -104,6 +109,7 @@ public class RoomGeneration : MonoBehaviour
             SetUpRooms();
             return;
         }
+        SetUpDoors();
     }
 
     void DestroyRoomByDuplicateIndex(int index)
@@ -113,9 +119,36 @@ public class RoomGeneration : MonoBehaviour
             if (spawnedRooms[i].index == index)
             {
                 Destroy(spawnedRooms[i].gameObject);
+                spawnedRooms.RemoveAt(i);
                 return;
             }
         }
+    }
+    
+    void SetUpDoors()
+    {
+        for (int i = 0; i < spawnedRooms.Count; i ++) 
+        {
+            int index = spawnedRooms[i].index;
+            GameObject doors = spawnedRooms[i].transform.Find("Doors").gameObject;
+            GameObject top = doors.transform.Find("Top").gameObject;
+            GameObject bottom = doors.transform.Find("Bottom").gameObject;
+            GameObject right = doors.transform.Find("Right").gameObject;
+            GameObject left = doors.transform.Find("Left").gameObject;
+
+            if (index >= 10 && FindRoomIndex(index - 10) != null)
+                top.GetComponent<SpriteRenderer>().enabled = true;
+
+            if (index < 90 && FindRoomIndex(index + 10) != null)
+                bottom.GetComponent<SpriteRenderer>().enabled = true;
+
+            if (index % 10 > 0 && FindRoomIndex(index - 1) != null)
+                left.GetComponent<SpriteRenderer>().enabled = true;
+
+            if (index % 10 < 9 && FindRoomIndex(index + 1) != null)
+                right.GetComponent<SpriteRenderer>().enabled = true;
+        }
+        Debug.Log(spawnedRooms.Count + "COUNT");
     }
 
     int RandomEndRoom()
@@ -127,6 +160,19 @@ public class RoomGeneration : MonoBehaviour
 
         endRooms.RemoveAt(randomIndex);
         return index;
+    }
+
+    private Room FindRoomIndex(int index)
+    {
+        for (int i = 0; i < spawnedRooms.Count; i++)
+        {
+            if (spawnedRooms[i].index == index)
+            {
+                Debug.Log(spawnedRooms[i]);
+                return spawnedRooms[i];
+            }
+        }
+        return null;
     }
 
     private int GetNeighbourCount(int index)
